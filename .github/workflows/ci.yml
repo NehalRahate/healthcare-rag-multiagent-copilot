@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run FastAPI tests (RAG + coding workflow)
+        run: python -m pytest -q
+      - name: Run Django dashboard tests (FastAPI client stubbed)
+        run: cd django_dashboard && python manage.py test
+      - name: Run golden-set evaluation
+        run: python scripts/evaluate.py

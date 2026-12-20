@@ -1,0 +1,11 @@
+Synthetic discharge instructions (demo data, not a real patient document).
+
+Wound care: keep the dressing clean and dry for 48 hours after discharge. Change the dressing once a day with clean hands. A small amount of clear drainage is normal in the first two days.
+
+Follow-up: book a follow-up appointment with the clinic within 7 days of discharge. Bring your discharge summary and your current medication list to the follow-up visit.
+
+Activity: walk a little every day and increase distance gradually. Do not lift anything heavier than 5 kilograms for two weeks. Avoid driving while taking sedating pain medication.
+
+Warning signs: contact the clinic the same day if your temperature rises above 101 degrees Fahrenheit, if redness around the wound spreads, or if pain suddenly gets worse instead of better.
+
+Medication: take prescribed medication exactly as written on the discharge summary. Do not stop antibiotics early even if you feel better.

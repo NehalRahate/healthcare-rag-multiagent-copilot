@@ -1,0 +1,127 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ICD/CPT Coding Dashboard — Healthcare RAG Copilot</title>
+  <link rel="stylesheet" href="{% static 'coding/dashboard.css' %}">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>🏥 ICD-10 / CPT Coding Dashboard</h1>
+    <p>Django dashboard · FastAPI RAG prediction · human coder review · dual-DB submit</p>
+  </div>
+  <span id="serviceBadge" class="badge {% if fastapi_error %}badge-off{% else %}badge-on{% endif %}">
+    {% if fastapi_error %}FastAPI offline{% else %}FastAPI connected{% endif %}
+  </span>
+</header>
+
+<div class="disclaimer">
+  Synthetic demo data only. Coding-assist only — a qualified human coder must
+  verify every ICD-10/CPT code against the official code sets. Not medical advice.
+</div>
+{% if fastapi_error %}
+<div class="alert" id="offlineAlert">⚠️ {{ fastapi_error }}</div>
+{% endif %}
+
+<section class="stats" id="statCards">
+  <div class="stat"><span class="stat-num" data-stat="cases_coded">{{ stats.cases_coded }}</span><span>Cases coded</span></div>
+  <div class="stat"><span class="stat-num" data-stat="codes_submitted">{{ stats.codes_submitted }}</span><span>Codes submitted</span></div>
+  <div class="stat"><span class="stat-num" data-stat="avg_confidence">{{ stats.avg_confidence|default:"—" }}</span><span>Avg confidence</span></div>
+  <div class="stat"><span class="stat-num" data-stat="pending_review">{{ stats.pending_review }}</span><span>Pending review</span></div>
+</section>
+
+<ol class="steps" id="steps">
+  <li data-step="upload" class="active">1 · Upload PDF</li>
+  <li data-step="extract">2 · Extract + redact</li>
+  <li data-step="predict">3 · RAG predict</li>
+  <li data-step="review">4 · Review codes</li>
+  <li data-step="submit">5 · Submit to DB</li>
+</ol>
+
+<main class="grid">
+  <section class="card">
+    <h2>📄 Clinical document</h2>
+    <div id="dropZone" class="dropzone" tabindex="0">
+      <p><strong>Drag &amp; drop a clinical PDF here</strong></p>
+      <p>or click to choose a file — FastAPI extracts text per page, redacts PII,
+         then RAG-predicts ICD-10 + CPT codes with evidence.</p>
+      <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden>
+      <p id="fileName" class="muted"></p>
+    </div>
+    <div class="row">
+      <button id="predictBtn" class="btn btn-primary" disabled>🔍 Predict codes from PDF</button>
+      <button id="sampleBtn" class="btn">▶ Try sample clinical note</button>
+    </div>
+    <details>
+      <summary>Or paste clinical text</summary>
+      <textarea id="pasteText" rows="6" placeholder="Paste a synthetic clinical note here…"></textarea>
+      <button id="pasteBtn" class="btn">Predict from pasted text</button>
+    </details>
+    <div id="excerptBox" class="excerpt" hidden>
+      <h3>Redacted document excerpt</h3>
+      <pre id="excerptText"></pre>
+      <p id="redactionInfo" class="muted"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🤖 Predicted codes <span id="caseRef" class="muted"></span></h2>
+    <p id="predictEmpty" class="muted">Upload a PDF or run the sample note — predicted
+       ICD-10 and CPT codes will appear here with confidence bars and quoted evidence.</p>
+    <div id="abstainBox" class="alert" hidden></div>
+    <h3 class="group-title">ICD-10 diagnoses</h3>
+    <div id="icdList" class="code-list"></div>
+    <h3 class="group-title">CPT procedures</h3>
+    <div id="cptList" class="code-list"></div>
+    <canvas id="confidenceChart" width="520" height="180" aria-label="Prediction confidence chart"></canvas>
+  </section>
+
+  <section class="card">
+    <h2>🔎 Code catalog search</h2>
+    <p class="muted">Data loaded live from FastAPI (<code>GET /coding/codes</code>). Search and add codes manually.</p>
+    <div class="row">
+      <input id="searchInput" type="search" placeholder="Search code, diagnosis or procedure… e.g. diabetes, 99213, ecg">
+      <select id="searchType">
+        <option value="">ICD + CPT</option>
+        <option value="ICD-10">ICD-10</option>
+        <option value="CPT">CPT</option>
+      </select>
+    </div>
+    <div id="searchResults" class="code-list"></div>
+  </section>
+
+  <section class="card submit-card">
+    <h2>✅ Selected codes for submission</h2>
+    <div id="selectedChips" class="chips"><span class="muted">No codes selected yet — accept predictions or add from search.</span></div>
+    <label for="coderNotes">Coder notes</label>
+    <textarea id="coderNotes" rows="3" placeholder="e.g. Verified against discharge summary p.1; ECG report signed."></textarea>
+    <button id="submitBtn" class="btn btn-submit" disabled>🚀 SUBMIT — save to Django DB + FastAPI DB</button>
+    <div id="submitResult" hidden></div>
+  </section>
+
+  <section class="card wide">
+    <h2>🗂️ Submission history <span class="muted">(loaded from Django DB)</span></h2>
+    <table class="history">
+      <thead><tr><th>Django ID</th><th>FastAPI receipt</th><th>Case</th><th>Codes</th><th>Status</th><th>When</th></tr></thead>
+      <tbody id="historyBody">
+        {% for row in history %}
+        <tr><td>{{ row.id }}</td><td>{{ row.fastapi_receipt_id|default:"—" }}</td>
+            <td>{{ row.case_ref }}</td><td>{{ row.codes|join:", " }}</td>
+            <td>{{ row.status }}</td><td>{{ row.created_at }}</td></tr>
+        {% empty %}
+        <tr><td colspan="6" class="muted">No submissions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+<form hidden>{% csrf_token %}</form>
+<script>window.SAMPLE_NOTE = "{{ sample_note|escapejs }}";</script>
+<script src="{% static 'coding/dashboard.js' %}"></script>
+</body>
+</html>

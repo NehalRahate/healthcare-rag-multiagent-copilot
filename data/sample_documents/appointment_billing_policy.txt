@@ -1,0 +1,11 @@
+Synthetic appointment and billing policy (demo data).
+
+Appointments can be rescheduled or cancelled free of charge up to 24 hours before the appointment time. Cancellations inside 24 hours may attract a late cancellation fee, which is explained at booking.
+
+Please arrive 15 minutes early for check-in and bring your insurance card and a photo ID. If your insurance has changed, tell the front desk before your visit so billing stays accurate.
+
+Copay amounts are collected at check-in according to your plan. Itemised invoices are available from the billing desk and through the patient portal after the visit.
+
+Refunds for overpayment are issued to the original payment method within 5 to 7 business days after the refund is approved. Card refunds can take additional time to appear, depending on the bank.
+
+For billing questions, contact the billing team on weekdays with your invoice number ready. Do not email card details; the team will never ask for a full card number by email.

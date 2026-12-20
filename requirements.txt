@@ -1,0 +1,17 @@
+# Python 3.10+ (developed/tested on 3.12)
+# FastAPI RAG + coding service
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+python-multipart>=0.0.9
+pypdf>=4.0
+httpx>=0.27
+# Django ICD/CPT coding dashboard
+Django>=5.0,<6.0
+# Tests
+pytest>=8.0
+# Optional upgrades (not required for the default demo or tests):
+# qdrant-client
+# langgraph
+# pytesseract
+# pillow

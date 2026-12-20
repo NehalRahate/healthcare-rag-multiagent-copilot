@@ -1,0 +1,11 @@
+Synthetic prior authorization policy (demo data, not a real insurer policy).
+
+Prior authorization is required before an MRI scan is scheduled under this synthetic policy. The ordering clinic submits the request with clinical notes, the diagnosis code, and relevant test results.
+
+Example synthetic diagnosis codes used in this demo: E11.9 for type 2 diabetes mellitus, I10 for essential hypertension, and J45.909 for unspecified asthma. Codes on a request must match the documented diagnosis in the clinical notes.
+
+Standard prior authorization requests are decided within 3 business days after complete documentation is received. Urgent requests, where delay could seriously affect health, are decided within 24 hours.
+
+If documentation is incomplete, the request is pended and the clinic is asked for the missing records. A pended request is not a denial. Denials include the reason and instructions for appeal or peer-to-peer review.
+
+Claims submitted without an approved prior authorization for services that require one may be denied for no authorization on file.

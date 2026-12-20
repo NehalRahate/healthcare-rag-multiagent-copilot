@@ -1,0 +1,11 @@
+Synthetic diabetes education handout (demo data, general information only).
+
+Type 2 diabetes mellitus is recorded with ICD-10 code E11.9 in this synthetic example. People with type 2 diabetes should check blood sugar as advised by their care team and keep a simple log of readings, meals, and medication.
+
+HbA1c is a blood test that reflects average blood sugar over roughly three months. Many care plans review HbA1c every 3 to 6 months, but targets are individual and set by the treating clinician.
+
+Metformin is commonly taken with food to reduce stomach upset. Tell your care team about other medication you take, because some combinations need review.
+
+Foot care matters with diabetes: wash and dry feet daily, check for cuts or blisters, moisturise the skin but not between the toes, and never walk barefoot outdoors.
+
+A balanced plate with vegetables, whole grains, and lean protein helps steady blood sugar. Regular walking after meals can also help, if your clinician agrees it is safe for you.

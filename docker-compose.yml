@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Default demo needs neither Qdrant nor an LLM key.
+      USE_QDRANT: "false"
+      ENABLE_LLM_GENERATION: "false"
+      QDRANT_URL: "http://qdrant:6333"
+      CODING_DB_PATH: "/app/data/coding.db"
+    depends_on:
+      - qdrant
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.django
+    ports:
+      - "8001:8001"
+    environment:
+      FASTAPI_BASE_URL: "http://api:8000"
+      DJANGO_DEBUG: "false"
+      # Set a real secret for anything beyond a local demo:
+      # DJANGO_SECRET_KEY: "change-me"
+    depends_on:
+      - api
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+volumes:
+  qdrant_data:

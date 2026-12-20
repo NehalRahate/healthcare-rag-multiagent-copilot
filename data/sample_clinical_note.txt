@@ -1,0 +1,30 @@
+SYNTHETIC DEMO CLINICAL NOTE - invented data, no real patient information.
+
+Outpatient follow-up visit for an established patient.
+Chief complaint: routine diabetes and blood pressure review.
+
+History: The patient has type 2 diabetes mellitus managed with metformin
+500 mg twice daily. Recent HbA1c is 7.4 percent. The patient also has
+essential hypertension managed with amlodipine 5 mg once daily. Home blood
+pressure readings average 138/84. The patient reports occasional heartburn
+after meals, consistent with acid reflux, and takes pantoprazole as needed.
+
+Examination: Blood pressure today 136/82, pulse 76, BMI 27.1. Heart sounds
+normal, lungs clear, no ankle swelling.
+
+Plan and procedures today:
+- Office visit, established patient, low complexity evaluation and management.
+- A 12-lead ECG was performed with interpretation and report; tracing shows
+  normal sinus rhythm.
+- Venipuncture for collection of venous blood was done.
+- Complete blood count (CBC) ordered and reviewed.
+- Comprehensive metabolic panel ordered to check kidney function.
+- HbA1c test ordered for diabetes monitoring.
+- Lipid panel ordered; high cholesterol noted on last report, atorvastatin
+  continued.
+
+Assessment: Type 2 diabetes mellitus without complications. Essential
+hypertension. Hyperlipidemia. Gastro-esophageal reflux disease.
+
+Advice: Continue metformin and amlodipine, low-salt diet, daily walking,
+review in three months with repeat HbA1c.

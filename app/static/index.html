@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Healthcare RAG Multi-Agent Copilot</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Gen AI portfolio project · synthetic data only</p>
+      <h1>Healthcare RAG Multi-Agent Copilot</h1>
+      <p class="subtitle">Hybrid retrieval, a supervisor agent graph, multimodal
+        ingestion, citations, abstention, and evaluation — running with no API key.</p>
+    </div>
+    <div class="health" id="health">Checking backend…</div>
+  </header>
+
+  <div class="disclaimer" role="note">
+    ⚠️ Synthetic demo data only. General information from indexed documents —
+    <strong>not medical advice</strong>, no diagnosis. Urgent symptoms: call your
+    local emergency number.
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Ask the copilot</h2>
+      <div class="chips" id="sampleQuestions"></div>
+      <label for="question">Question</label>
+      <textarea id="question" rows="3"
+        placeholder="e.g. How long does a standard prior authorization decision take?"></textarea>
+      <button id="askBtn" class="primary">Ask agents</button>
+      <div id="answerBox" class="answer hidden">
+        <div class="answer-meta" id="answerMeta"></div>
+        <p id="answerText"></p>
+        <div id="codesBox"></div>
+        <p class="summary" id="summaryText"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Agent trace</h2>
+      <p class="hint">Every node in the supervisor graph, in order, with timing.</p>
+      <ol class="trace" id="traceList">
+        <li class="empty">Ask a question to see the agents work.</li>
+      </ol>
+      <h2 class="spaced">Citations</h2>
+      <div id="citationsList"><p class="empty">No citations yet.</p></div>
+    </section>
+
+    <section class="card">
+      <h2>Ingest a document</h2>
+      <label for="modality">Modality</label>
+      <select id="modality">
+        <option value="text">Text (paste)</option>
+        <option value="audio_transcript">Audio transcript (paste)</option>
+        <option value="file">File upload (txt / md / pdf / png / jpg)</option>
+      </select>
+
+      <div id="pasteBox">
+        <label for="docSource">Source name</label>
+        <input id="docSource" value="my_document.txt">
+        <label for="docText">Document text</label>
+        <textarea id="docText" rows="6"
+          placeholder="Paste synthetic document text here. Emails, phone numbers and IDs are redacted before indexing."></textarea>
+      </div>
+
+      <div id="fileBox" class="hidden">
+        <label for="docFile">File</label>
+        <input id="docFile" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg">
+        <label for="docCaption">Image caption / extracted text (optional)</label>
+        <textarea id="docCaption" rows="3"
+          placeholder="For images: describe the image or paste OCR text. Without it the image is stored as metadata only — no OCR is faked."></textarea>
+      </div>
+
+      <button id="ingestBtn" class="primary">Ingest document</button>
+      <p class="status" id="ingestStatus"></p>
+
+      <h2 class="spaced">Indexed documents</h2>
+      <ul class="docs" id="documentsList"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Evaluation</h2>
+      <p class="hint">Golden Q&amp;A set (17 questions incl. abstention cases):
+        recall@k, grounded rate, abstention accuracy.</p>
+      <button id="evalBtn" class="primary">Run evaluation</button>
+      <div class="metrics" id="metricsBox">
+        <p class="empty">Not run yet this session.</p>
+      </div>
+      <details>
+        <summary>Per-question results</summary>
+        <div id="evalRows"></div>
+      </details>
+
+      <h2 class="spaced">How it works</h2>
+      <ol class="how">
+        <li><strong>Intake</strong> redacts PII before anything is indexed or answered.</li>
+        <li><strong>Supervisor</strong> routes intent (clinical, coding/billing, operations).</li>
+        <li><strong>Retrieval</strong> blends TF-IDF cosine with BM25 keyword scoring.</li>
+        <li><strong>Clinical agent</strong> answers extractively with scored citations — or abstains.</li>
+        <li><strong>Coding agent</strong> suggests ICD-10-style codes only when retrieved text supports them.</li>
+        <li><strong>Safety agent</strong> escalates urgent red-flag symptoms and flags runs for human approval.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    Built by Nehal Rahate · FastAPI · hybrid RAG · multi-agent orchestration ·
+    optional Qdrant / LLM / LangGraph adapters · synthetic data only
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
