@@ -1,141 +1,118 @@
 # Healthcare RAG Multi-Agent Copilot
 
-A healthcare Gen AI portfolio project by **Nehal Rahate**: a FastAPI backend
-with a polished static frontend, hybrid RAG over synthetic healthcare
-documents, an explicit multi-agent supervisor graph, multimodal ingestion
-(text / PDF / image + caption / audio transcript), citations, abstention,
-safety escalation, and a golden-set evaluation harness.
+**Upload a clinical PDF → RAG predicts ICD-10 + CPT codes with evidence → coder reviews → Submit saves to the database.**
 
-**v2 — ICD-10/CPT coding dashboard:** an interactive **Django** dashboard
-where a coder uploads a clinical **PDF**, FastAPI extracts and redacts the
-text and **RAG-predicts ICD-10 + CPT codes** with confidence and quoted
-evidence, the coder accepts/rejects/adds codes from a live catalog search,
-clicks **Submit**, and the submission is saved in **both** the Django ORM
-database **and** FastAPI's SQLite database, with both receipt IDs shown.
+A healthcare Gen AI portfolio project by **Nehal Rahate**: an interactive
+**Django** coding dashboard backed by a **FastAPI** RAG service, plus a
+multi-agent healthcare document copilot with citations, abstention, safety
+escalation, and a measured evaluation harness. Runs locally with **no API
+key and no model download**.
 
-> **Synthetic data only.** Every document in this repo is invented demo data.
-> The app gives general information from indexed documents; it is **not
-> medical advice** and does not diagnose or treat anything. Urgent symptoms
-> are escalated to emergency-care language. No real patient data, no
-> employer code or data, no secrets.
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-RAG%20service-009688?logo=fastapi&logoColor=white)
+![Django 5](https://img.shields.io/badge/Django-5-dashboard-092E20?logo=django&logoColor=white)
+![RAG](https://img.shields.io/badge/RAG-hybrid%20TF--IDF%20%2B%20BM25-2563EB)
+![Tests](https://img.shields.io/badge/tests-30%20pytest%20%2B%208%20Django-brightgreen)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
 
-The default path needs **no API key and no model download**, so anyone can
-clone, run, and test it in a minute. Qdrant, an LLM generation step,
-LangGraph, and OCR are clean optional adapters behind config — see
-[Optional upgrades](#optional-upgrades-honest-status) for exactly what is
-working by default vs. stubbed behind an interface.
+![ICD-10 / CPT Coding Dashboard preview — PDF upload, predicted codes with confidence and evidence, Submit button, submission history](docs/assets/dashboard-preview.svg)
+
+## What this does in 30 seconds
+
+1. **Upload** — a coder drags a clinical PDF onto the Django dashboard
+   (or clicks *Try sample clinical note* for an instant demo).
+2. **Extract + redact** — FastAPI extracts the PDF text page by page and
+   redacts PII before anything is stored or indexed.
+3. **RAG predict** — hybrid TF-IDF + BM25 retrieval over an ICD-10 + CPT
+   catalog predicts codes, each with a **confidence score and a quoted
+   evidence sentence with its PDF page number**. Only catalog codes can
+   ever be predicted; weak evidence is flagged, unrelated documents abstain.
+4. **Review** — the coder accepts/rejects predictions, searches the live
+   catalog (loaded from FastAPI) to add codes manually, and adds notes.
+5. **Submit** — one click saves the submission in **both** the Django ORM
+   database **and** FastAPI's database; both receipt IDs (`DJ-…`, `FA-…`),
+   the history table, and the stats update immediately.
+
+![Animated demo walkthrough — upload PDF, predictions appear, coder review, submit success](docs/assets/demo-walkthrough.svg)
+
+![Five-step workflow — upload PDF, extract and redact, RAG predict ICD/CPT, coder review, submit to DB](docs/assets/workflow.svg)
+
+> **Synthetic data only.** Every document in this repo is invented demo
+> data — no real patient data, no employer code or data, no secrets. This
+> is a coding-assist demo, **not medical advice** and not a certified
+> coding tool: a qualified human coder must verify every code against the
+> official ICD-10-CM/CPT code sets.
+
+## See it work: sample result
+
+The built-in synthetic note (diabetes + hypertension follow-up, ECG, labs)
+predicts:
+
+| Code | Type | Description | Confidence | Evidence from the PDF |
+|---|---|---|---:|---|
+| 99213 | CPT | Office/outpatient visit, established patient, low complexity | 0.85 | “Office visit, established patient…” · p.1 |
+| E11.9 | ICD-10 | Type 2 diabetes mellitus without complications | 0.84 | “type 2 diabetes mellitus managed with metformin” · p.1 |
+| I10 | ICD-10 | Essential (primary) hypertension | 0.81 | “essential hypertension managed with amlodipine” · p.1 |
+| 93000 | CPT | ECG, routine with interpretation and report | 0.79 | “A 12-lead ECG was performed…” · p.1 |
+| 85025 | CPT | Complete blood count (CBC) with automated differential | 0.76 | “Complete blood count (CBC) ordered…” · p.1 |
+
+![Prediction card close-up — E11.9 with confidence bar, retrieval scores, quoted evidence and page number](docs/assets/prediction-evidence.svg)
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    UI[Frontend dashboard<br/>chat · ingest · citations · agent trace · evaluation]
-    UI -->|REST| API[FastAPI backend]
-    API --> INTAKE[Intake &amp; PII Redaction Agent]
-    INTAKE --> ROUTER[Router / Supervisor]
-    ROUTER --> RETRIEVAL[Retrieval Agent<br/>hybrid TF-IDF + BM25]
-    RETRIEVAL --> CLINICAL[Clinical Information Agent<br/>grounded extractive answer]
-    CLINICAL --> CODING[Coding &amp; Billing Agent<br/>ICD-10-style codes from retrieved text only]
-    CODING --> SAFETY[Safety &amp; Compliance Agent<br/>red flags · abstention · disclaimer]
-    SAFETY --> SUMMARY[Summarizer]
-    SUMMARY --> UI
-    INGEST[Multimodal ingestion<br/>text · PDF · image+caption · audio transcript] --> RETRIEVAL
-    SAFETY -.->|flagged run| APPROVAL[Human approval checkpoint<br/>POST /runs/id/approve]
-    RETRIEVAL -.->|optional| QDRANT[(Qdrant vector store)]
-    CLINICAL -.->|optional| LLM[OpenAI-compatible LLM]
-```
+![System architecture — Browser to Django dashboard (8001) to FastAPI RAG service (8000), catalog retrieval, Django and FastAPI databases, optional Qdrant/LLM](docs/assets/architecture.svg)
 
-The graph is implemented in pure Python (`app/agents.py`, state is a plain
-dict, each node is a method, every run returns a trace) and mirrored with
-LangGraph's `StateGraph` in `app/graph_langgraph.py` when `langgraph` is
-installed — same nodes, same edges, optional checkpointer +
-`interrupt_before` for human-in-the-loop pauses.
+- **Django dashboard (port 8001)** — the interactive UI: stat cards,
+  5-step progress, drag-and-drop PDF upload, prediction cards with
+  confidence bars and evidence, live catalog search, selected-code chips,
+  coder notes, Submit, submission history, Django admin + audit log.
+- **FastAPI service (port 8000)** — PDF extraction, PII redaction, RAG
+  code prediction, catalog search, submission store, stats — plus the
+  multi-agent document copilot (`/ask`, `/ingest`, `/evaluate`).
+- **Databases** — Django ORM (SQLite) owns cases/submissions/audit;
+  FastAPI keeps its own SQLite submission store. Submit writes to both;
+  if FastAPI is offline the dashboard shows a clear error and a
+  Django-only save is honestly marked `partial` (HTTP 207).
+- **Optional upgrades** — Qdrant vectors, OpenAI-compatible LLM
+  generation, LangGraph mirror, OCR: implemented behind config, off by
+  default (see [Optional upgrades](#optional-upgrades-honest-status)).
 
-### v2: Django coding dashboard ↔ FastAPI RAG service
-
-```mermaid
-flowchart LR
-    CODER[Coder] -->|upload clinical PDF| DJ[Django dashboard<br/>:8001 · ORM · admin · audit log]
-    DJ -->|POST /coding/predict| FA[FastAPI service<br/>:8000]
-    FA --> EXTRACT[PDF extract per page<br/>pypdf + PII redaction]
-    EXTRACT --> RAGPRED[RAG prediction<br/>hybrid retrieval over<br/>ICD-10 + CPT catalog]
-    RAGPRED -->|codes · confidence · evidence p.N| DJ
-    DJ -->|GET /coding/codes search| FA
-    CODER -->|accept / reject / add / notes| DJ
-    DJ -->|Submit: save ORM| DJDB[(Django SQLite)]
-    DJ -->|POST /coding/submissions| FADB[(FastAPI SQLite)]
-    DJ -->|both receipt IDs + history| CODER
-```
-
-If FastAPI is offline the dashboard shows a clear error banner instead of
-crashing, and a submission that only reaches Django is honestly marked
-`partial` (HTTP 207) rather than pretending both saves happened.
+The multi-agent copilot graph is implemented in pure Python
+(`app/agents.py`: Intake & PII Redaction → Supervisor Router → Retrieval →
+Clinical Information → Coding & Billing → Safety & Compliance →
+Summarizer, every run returns a trace) and mirrored with LangGraph's
+`StateGraph` in `app/graph_langgraph.py` when `langgraph` is installed.
 
 ## Features
 
-- **Frontend dashboard** (no build step): ask questions, sample-question
-  chips, document ingest with modality selection, citations panel with
-  per-hit scores, agent-trace timeline with timings, evaluation panel,
-  indexed-documents list, safety disclaimer banner.
-- **Hybrid retrieval**: chunking with overlap (110 words / 25 overlap),
-  TF-IDF cosine blended with BM25 keyword scoring. Every citation carries
-  hybrid, TF-IDF, and BM25 scores plus query-term coverage.
-- **Abstention instead of hallucination**: answers require a hybrid-score
-  threshold *and* real query-term coverage, so one shared word cannot make
-  an unrelated chunk look relevant.
-- **Multi-agent orchestration**: Intake & PII Redaction → Supervisor Router
-  → Retrieval → Clinical Information → Coding & Billing → Safety &
-  Compliance → Summarizer, with a per-run trace and an in-memory run store.
-- **Coding suggestions with guardrails**: ICD-10-style codes are suggested
-  only on coding/billing intent and only when they literally appear in
-  retrieved text, with source and confidence.
-- **Healthcare safety**: PII redaction (email, phone, card, SSN-like,
-  labelled MRN/member IDs) before indexing and answering; urgent red-flag
-  detection (chest pain, breathing difficulty, stroke signs, suicidal
-  intent, …) that escalates and flags the run for human approval instead
-  of answering from documents.
-- **Multimodal ingestion**: paste text, paste an audio transcript, upload
-  txt/md, upload PDF (text extracted with `pypdf`), upload png/jpg with an
-  optional caption/extracted text. Images without OCR/caption are stored
-  as metadata with an honest `awaiting_ocr` status — **no OCR result is
-  ever fabricated**.
-- **ICD-10/CPT coding workflow (v2)**: drag-and-drop PDF upload with
-  progress steps (Upload → Extract → RAG Predict → Review → Submit),
-  predicted code cards with confidence bars and page-numbered evidence
-  quotes, accept/reject toggles, live catalog search with manual add,
-  selected-code chips, coder notes, stat cards, confidence chart, toast
-  notifications, submission history, and a one-click sample-note demo.
-  Only codes in the demo catalog (`data/code_catalog.json`, 20 ICD-10 +
-  15 CPT) can ever be predicted or submitted — nothing is invented, weak
-  evidence is flagged low-confidence, and unrelated documents abstain.
-- **Evaluation harness**: 17-question golden set (14 answerable, 3
-  abstention cases) measuring recall@k, grounded rate, and abstention
-  accuracy separately, via API, script, dashboard, and CI.
+| Area | What's included |
+|---|---|
+| 🖥️ Django dashboard | Drag-and-drop PDF upload, progress steps, stat cards, confidence chart, toasts, history table, sample-note demo, no external CDN |
+| 🤖 RAG code prediction | Hybrid TF-IDF + BM25 over 20 ICD-10 + 15 CPT catalog entries; confidence, retrieval scores, page-numbered evidence quotes; low-confidence flags; abstention on unrelated documents |
+| 🔎 Live catalog search | Code lookup loaded from FastAPI (`GET /coding/codes`); manual add/remove with selected-code chips |
+| 🚀 Dual-DB submit | Django ORM + FastAPI SQLite in one click, both receipt IDs shown, honest `partial` status on failure |
+| 🧠 Multi-agent copilot | Supervisor graph with per-run trace, human-approval checkpoint, grounded extractive answers with citations |
+| 📄 Multimodal ingestion | Text, audio transcript, txt/md, PDF (`pypdf`), image + caption; honest `awaiting_ocr` instead of fabricated OCR |
+| 🛡️ Healthcare safety | PII redaction before indexing/storage, red-flag escalation, no-diagnosis guardrails, disclaimers in UI and API |
+| 📊 Evaluation | 17-question golden set: recall@4, grounded rate, abstention accuracy — via API, script, dashboard, and CI |
+| 🐳 DevOps | Docker Compose (FastAPI + Django + Qdrant), GitHub Actions CI, 30 pytest + 8 Django tests |
 
-## Stack
-
-Python 3.10+ · FastAPI · Django 5 · Pydantic · SQLite · vanilla HTML/CSS/JS · pytest · Docker ·
-GitHub Actions. Optional: Qdrant, LangGraph, OpenAI-compatible LLM,
-Tesseract OCR.
+**Stack:** Python 3.10+ · Django 5 · FastAPI · Pydantic · SQLite ·
+vanilla HTML/CSS/JS · pytest · Docker · GitHub Actions.
+Optional: Qdrant, LangGraph, OpenAI-compatible LLM, Tesseract OCR.
 
 ## Quickstart
 
-### Windows (PowerShell)
+### Windows (PowerShell) — two terminals
+
+First time only, from the project root:
 
 ```powershell
 py -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Using `.venv\Scripts\python.exe` directly avoids PowerShell execution-policy
-blocks on `Activate.ps1`. Then open <http://localhost:8000/> for the
-dashboard and <http://localhost:8000/docs> for Swagger UI.
-
-#### v2 coding dashboard (two terminals)
-
-Terminal 1 — FastAPI RAG/coding service (from the project root):
+Terminal 1 — FastAPI RAG/coding service:
 
 ```powershell
 .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
@@ -149,24 +126,26 @@ cd django_dashboard
 ..\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8001
 ```
 
-Open <http://127.0.0.1:8001>, click **Try sample clinical note** for an
-instant demo, or generate a sample PDF and upload it:
+Open <http://127.0.0.1:8001>, click **Try sample clinical note**, review
+the predicted ICD/CPT codes, then click **SUBMIT** — you should see a
+Django ID (`DJ-…`) and a FastAPI receipt (`FA-…`). To test a real PDF
+upload, generate one first with
+`.venv\Scripts\python.exe scripts\make_sample_pdf.py`, or upload your own
+synthetic clinical PDF.
 
-```powershell
-.venv\Scripts\python.exe scripts\make_sample_pdf.py
-```
-
-Review the predicted ICD/CPT codes, accept/reject/add, then click
-**SUBMIT** — you should see a Django submission ID (`DJ-…`) and a FastAPI
-receipt ID (`FA-…`).
+Using `.venv\Scripts\python.exe` directly avoids PowerShell
+execution-policy blocks on `Activate.ps1`. The FastAPI-only copilot
+dashboard and Swagger UI are at <http://localhost:8000/> and
+<http://localhost:8000/docs>.
 
 ### macOS / Linux (bash)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest -q
-.venv/bin/uvicorn app.main:app --reload
+.venv/bin/uvicorn app.main:app --port 8000          # terminal 1
+cd django_dashboard && ../.venv/bin/python manage.py migrate \
+  && ../.venv/bin/python manage.py runserver 127.0.0.1:8001   # terminal 2
 ```
 
 ### Docker
@@ -175,9 +154,17 @@ python3 -m venv .venv
 docker compose up --build
 ```
 
-Starts the FastAPI service on 8000, the Django coding dashboard on 8001
-(<http://localhost:8001>), plus a Qdrant container on 6333 (Qdrant is
-optional and off by default; the compose file just makes it available).
+Starts FastAPI on 8000, the Django dashboard on 8001
+(<http://localhost:8001>), plus a Qdrant container on 6333 (optional and
+off by default; compose just makes it available).
+
+### Run the tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+cd django_dashboard
+..\.venv\Scripts\python.exe manage.py test
+```
 
 ## API examples
 
@@ -214,7 +201,10 @@ curl localhost:8000/coding/stats
 
 Endpoints: `GET /health`, `POST /ingest/text`, `POST /ingest/file`,
 `POST /ask`, `GET /documents`, `POST /evaluate`, `GET /runs/{run_id}`,
-`POST /runs/{run_id}/approve`, plus the dashboard at `GET /`.
+`POST /runs/{run_id}/approve`, the coding endpoints above
+(`/coding/predict`, `/coding/predict-text`, `/coding/codes`,
+`/coding/submissions`, `/coding/stats`), plus the copilot dashboard at
+`GET /` and the Django coding dashboard on port 8001.
 
 ## Evaluation results (measured)
 
@@ -306,6 +296,8 @@ data/
   golden_qa.json     17-question evaluation set
   code_catalog.json  Demo ICD-10 (20) + CPT (15) catalog with guidelines
   sample_clinical_note.txt  Synthetic note for the coding demo
+docs/assets/         README visuals (SVG: dashboard, workflow,
+                     architecture, animated demo, evidence close-up)
 scripts/evaluate.py  CLI evaluation runner
 scripts/make_sample_pdf.py  Generate a sample clinical PDF to upload
 tests/               30 pytest tests (core, agents, evaluation, API, coding)
